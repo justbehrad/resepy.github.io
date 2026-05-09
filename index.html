@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Resepy — Fast Movie Library</title>
+
+<meta name="description" content="Explore thousands of movies instantly with Resepy. A fast movie library with IMDb ratings, Dubbed and SoftSub versions.">
+<meta name="keywords" content="movies, film library, imdb movies, watch movies, dubbed movies, softsub movies, resepy">
+<meta name="author" content="Behrad Ghasemi">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#0e0e13">
+
+<meta property="og:title" content="Resepy Movie Library">
+<meta property="og:description" content="Explore thousands of movies quickly with Resepy. Fast browsing with IMDb ratings and multiple qualities.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://resepy.ir">
+
+<script type="application/ld+json">
+{
+"@context":"https://schema.org",
+"@type":"WebSite",
+"name":"Resepy",
+"url":"https://resepy.ir",
+"description":"A fast movie browsing library with thousands of movies, IMDb ratings and multiple versions.",
+"author":{
+"@type":"Person",
+"name":"Behrad Ghasemi"
+}
+}
+</script>
+
+<style>
+
+*{margin:0;padding:0;box-sizing:border-box}
+
+body{
+background:#0e0e13;
+font-family:Arial;
+color:white;
+}
+
+/* LOADING */
+
+#loading{
+position:fixed;
+inset:0;
+background:#0b0b0b;
+display:flex;
+align-items:center;
+justify-content:center;
+flex-direction:column;
+z-index:999;
+}
+
+.loader{
+width:90px;
+height:90px;
+border:6px solid #333;
+border-top:6px solid #ff4a4a;
+border-radius:50%;
+animation:spin 1s linear infinite;
+margin-bottom:25px;
+}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.loading-text{
+font-size:18px;
+text-align:center;
+max-width:380px;
+line-height:1.7;
+color:#ddd;
+animation:pulse 2s infinite;
+}
+
+@keyframes pulse{
+0%{opacity:.4}
+50%{opacity:1}
+100%{opacity:.4}
+}
+
+/* NAVBAR */
+
+nav{
+background:#15151c;
+padding:14px 25px;
+display:flex;
+justify-content:space-between;
+align-items:center;
+border-bottom:1px solid #262630;
+position:sticky;
+top:0;
+z-index:50;
+}
+
+.logoBox{
+display:flex;
+flex-direction:column;
+}
+
+.logo{
+font-size:22px;
+font-weight:bold;
+color:#ff4a4a;
+}
+
+.slogan{
+font-size:12px;
+color:#aaa;
+}
+
+.movieCount{
+font-size:11px;
+color:#888;
+margin-top:2px;
+}
+
+.menu{
+display:flex;
+gap:12px;
+align-items:center;
+}
+
+.menu button{
+background:none;
+border:none;
+color:#ccc;
+font-size:14px;
+cursor:pointer;
+padding:6px 10px;
+border-radius:6px;
+}
+
+.menu button:hover{
+background:#ff4a4a;
+color:white;
+}
+
+/* CINEMA BUTTON */
+
+.cinemaBtn{
+background:linear-gradient(45deg,#ff4a4a,#ff7a18);
+padding:7px 14px;
+border-radius:8px;
+font-size:14px;
+color:white;
+text-decoration:none;
+font-weight:bold;
+transition:.25s;
+}
+
+.cinemaBtn:hover{
+transform:scale(1.05);
+box-shadow:0 0 12px rgba(255,80,80,.6);
+}
+
+.hamburger{
+display:none;
+font-size:22px;
+cursor:pointer;
+}
+
+@media(max-width:700px){
+
+.menu{
+display:none;
+flex-direction:column;
+position:absolute;
+top:55px;
+right:15px;
+background:#1b1b24;
+padding:10px;
+border-radius:8px;
+}
+
+.menu.show{display:flex}
+
+.hamburger{display:block}
+
+}
+
+/* SEARCH */
+
+.searchBar{
+background:#121218;
+padding:15px 25px;
+display:flex;
+flex-wrap:wrap;
+gap:10px;
+border-bottom:1px solid #222;
+}
+
+.searchBar input,
+.searchBar select{
+background:#1c1c25;
+border:1px solid #333;
+color:white;
+padding:8px 10px;
+border-radius:6px;
+}
+
+/* GRID */
+
+#movies{
+padding:20px;
+display:grid;
+grid-template-columns:repeat(auto-fill,minmax(240px,1fr));
+gap:18px;
+}
+
+@media(max-width:500px){
+#movies{grid-template-columns:1fr}
+}
+
+/* CARD */
+
+.card{
+background:#181820;
+border-radius:12px;
+border:1px solid #2a2a35;
+padding:16px;
+transition:.25s;
+}
+
+.card:hover{
+transform:translateY(-5px);
+border-color:#ff4a4a;
+}
+
+.title{
+font-size:16px;
+font-weight:bold;
+margin-bottom:6px;
+line-height:1.4;
+}
+
+.meta{
+font-size:12px;
+color:#aaa;
+margin-bottom:10px;
+}
+
+.ratingBox{margin-bottom:10px}
+
+.ratingText{
+font-size:12px;
+color:#ddd;
+margin-bottom:3px;
+}
+
+.ratingBar{
+height:6px;
+background:#2a2a35;
+border-radius:4px;
+overflow:hidden;
+}
+
+.ratingFill{
+height:100%;
+background:#f5c518;
+}
+
+.badges{margin-bottom:10px}
+
+.badge{
+font-size:10px;
+padding:3px 6px;
+border-radius:4px;
+margin-right:4px;
+font-weight:bold;
+}
+
+.dub{background:#27ae60}
+.sub{background:#3498db}
+
+.links{margin-top:5px}
+
+.watch{
+display:inline-block;
+padding:6px 9px;
+margin:3px;
+border-radius:6px;
+font-size:11px;
+text-decoration:none;
+color:white;
+}
+
+.watchDub{background:#27ae60}
+.watchSub{background:#3498db}
+
+.watch:hover{opacity:.85}
+
+/* PAGINATION */
+
+#pagination{
+text-align:center;
+padding:20px;
+}
+
+#pagination button{
+background:#ff4a4a;
+border:none;
+color:white;
+padding:8px 14px;
+margin:5px;
+border-radius:6px;
+cursor:pointer;
+}
+
+#pagination button:disabled{
+opacity:.4;
+cursor:default;
+}
+
+/* MODAL */
+
+.modal{
+display:none;
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,.75);
+align-items:center;
+justify-content:center;
+padding:20px;
+}
+
+.modal-content{
+background:#181820;
+padding:25px;
+border-radius:10px;
+max-width:420px;
+text-align:center;
+line-height:1.8;
+}
+
+.close{
+margin-top:18px;
+background:#ff4a4a;
+border:none;
+color:white;
+padding:7px 14px;
+border-radius:6px;
+cursor:pointer;
+}
+
+.cardNumber{
+margin-top:12px;
+font-size:18px;
+letter-spacing:2px;
+color:#f5c518;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="loading">
+
+<div class="loader"></div>
+
+<div class="loading-text">
+Preparing the movie library... 🎬 <br><br>
+The first time you visit the site it may take a few seconds to load all movies.
+After that, browsing will be much faster.
+</div>
+
+</div>
+
+<nav>
+
+<div class="logoBox">
+
+<div class="logo">Resepy</div>
+
+<div class="slogan">Explore thousands of movies instantly</div>
+
+<div class="movieCount" id="movieCount"></div>
+
+</div>
+
+<div class="hamburger" onclick="toggleMenu()">☰</div>
+
+<div class="menu" id="menu">
+
+<a href="https://resepy.ir/svp.html" class="cinemaBtn">🎬 Smart Video Player</a>
+
+<button onclick="openModal('about')">About</button>
+<button onclick="openModal('donate')">Donate</button>
+<button onclick="openModal('creator')">Creator + Desclimer</button>
+
+</div>
+
+</nav>
+
+<div class="searchBar">
+
+<input id="search" placeholder="Search movie...">
+
+<select id="year">
+<option value="">Year</option>
+</select>
+
+<select id="rating">
+<option value="">Rating</option>
+<option value="9">9+</option>
+<option value="8">8+</option>
+<option value="7">7+</option>
+<option value="6">6+</option>
+</select>
+
+<select id="type">
+<option value="">Audio</option>
+<option value="Dubbed">Dubbed</option>
+<option value="SoftSub">SoftSub</option>
+</select>
+
+</div>
+
+<div id="movies"></div>
+
+<div id="pagination"></div>
+
+<div id="about" class="modal">
+<div class="modal-content">
+<h2>About Resepy</h2>
+<p>Resepy is a lightweight movie browsing library designed for speed and simplicity.</p>
+<button class="close" onclick="closeModal('about')">Close</button>
+</div>
+</div>
+
+<div id="donate" class="modal">
+<div class="modal-content">
+<h2>Support The Project</h2>
+<p>If you enjoy using Resepy consider supporting the project.</p>
+<div class="cardNumber">6219 8618 0681 2318</div>
+<button class="close" onclick="closeModal('donate')">Close</button>
+</div>
+</div>
+
+<div id="creator" class="modal">
+<div class="modal-content">
+<h2>Creator</h2>
+<p>Created by <b>Behrad Ghasemi</b><br>
+<a href="https://resepy.ir/legal" class="cinemaBtn"> Legal Disclimer </a> </p>
+<button class="close" onclick="closeModal('creator')">Close</button>
+</div>
+</div>
+
+<script>
+
+let allMovies=[]
+let filteredMovies=[]
+let currentPage=1
+const perPage=40
+let searchTimer=null
+
+function toggleMenu(){
+document.getElementById("menu").classList.toggle("show")
+}
+
+function openModal(id){
+document.getElementById(id).style.display="flex"
+}
+
+function closeModal(id){
+document.getElementById(id).style.display="none"
+}
+
+window.onclick=e=>{
+if(e.target.classList.contains("modal")){
+e.target.style.display="none"
+}
+}
+
+function render(){
+
+const container=document.getElementById("movies")
+
+let start=(currentPage-1)*perPage
+let end=start+perPage
+
+let pageItems=filteredMovies.slice(start,end)
+
+container.innerHTML=""
+
+let frag=document.createDocumentFragment()
+
+pageItems.forEach(m=>{
+
+let card=document.createElement("div")
+card.className="card"
+
+let links=""
+let hasDub=false
+let hasSub=false
+
+m.links.forEach(l=>{
+
+let encoded=encodeURIComponent(btoa(l.url))
+
+let typeClass="watchSub"
+let typeLabel="SUB"
+
+if(l.type==="Dubbed"){
+typeClass="watchDub"
+typeLabel="DUB"
+hasDub=true
+}else{
+hasSub=true
+}
+
+links+=`
+<a class="watch ${typeClass}" href="player.html?v=${encoded}">
+${typeLabel} • ${l.label}
+</a>
+`
+
+})
+
+let badges=""
+
+if(hasDub) badges+=`<span class="badge dub">DUBBED</span>`
+if(hasSub) badges+=`<span class="badge sub">SOFTSUB</span>`
+
+let ratingPercent=(m.imdb_rating/10)*100
+
+card.innerHTML=`
+
+<div class="title">${m.title}</div>
+
+<div class="meta">${m.year}</div>
+
+<div class="ratingBox">
+<div class="ratingText">IMDb ${m.imdb_rating}</div>
+<div class="ratingBar">
+<div class="ratingFill" style="width:${ratingPercent}%"></div>
+</div>
+</div>
+
+<div class="badges">${badges}</div>
+
+<div class="links">${links}</div>
+
+`
+
+frag.appendChild(card)
+
+})
+
+container.appendChild(frag)
+
+renderPagination()
+
+}
+
+function renderPagination(){
+
+let pages=Math.ceil(filteredMovies.length/perPage)
+
+let nav=document.getElementById("pagination")
+
+nav.innerHTML=""
+
+let prev=document.createElement("button")
+prev.innerText="Prev"
+prev.disabled=currentPage===1
+prev.onclick=()=>{
+currentPage--
+render()
+}
+
+let next=document.createElement("button")
+next.innerText="Next"
+next.disabled=currentPage===pages
+next.onclick=()=>{
+currentPage++
+render()
+}
+
+let info=document.createElement("span")
+info.style.margin="0 10px"
+info.innerText=`Page ${currentPage} / ${pages}`
+
+nav.appendChild(prev)
+nav.appendChild(info)
+nav.appendChild(next)
+
+}
+
+function filterMovies(){
+
+let q=document.getElementById("search").value.toLowerCase()
+let year=document.getElementById("year").value
+let rating=document.getElementById("rating").value
+let type=document.getElementById("type").value
+
+filteredMovies=allMovies.filter(m=>{
+
+if(q && !m._title.includes(q)) return false
+if(year && m.year!=year) return false
+if(rating && m.imdb_rating<rating) return false
+
+if(type){
+let ok=m.links.some(l=>l.type==type)
+if(!ok) return false
+}
+
+return true
+
+})
+
+currentPage=1
+render()
+
+}
+
+document.getElementById("search").addEventListener("input",()=>{
+
+clearTimeout(searchTimer)
+searchTimer=setTimeout(filterMovies,250)
+
+})
+
+document.getElementById("year").onchange=filterMovies
+document.getElementById("rating").onchange=filterMovies
+document.getElementById("type").onchange=filterMovies
+
+fetch("movies.json")
+.then(r=>r.json())
+.then(data=>{
+
+allMovies=data.items.filter(i=>i.title_type=="movie")
+
+allMovies.forEach(m=>{
+m._title=m.title.toLowerCase()
+})
+
+filteredMovies=allMovies
+
+document.getElementById("movieCount").innerText=`${allMovies.length.toLocaleString()} movies available`
+
+render()
+
+document.getElementById("loading").style.display="none"
+
+let years=[...new Set(allMovies.map(m=>m.year))].sort((a,b)=>b-a)
+
+let y=document.getElementById("year")
+
+years.forEach(v=>{
+
+let op=document.createElement("option")
+op.value=v
+op.textContent=v
+
+y.appendChild(op)
+
+})
+
+})
+
+</script>
+<center>
+<div id="views">Loading views...</div>
+
+<script>
+fetch("counter.php")
+.then(r=>r.text())
+.then(v=>{
+document.getElementById("views").innerText =
+" "+v+" visits";
+});
+</script>
+</center> <br> <br>
+</body>
+</html>
