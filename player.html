@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Resepy Player</title>
+
+<style>
+
+body{
+margin:0;
+background:black;
+font-family:Arial;
+color:white;
+overflow:hidden;
+}
+
+#player{
+position:relative;
+width:100%;
+height:100vh;
+background:black;
+}
+
+video{
+width:100%;
+height:100%;
+object-fit:contain;
+}
+
+video::cue{
+color:white;
+font-size:22px;
+background:rgba(0,0,0,.6);
+padding:4px 8px;
+}
+
+/* top bar */
+
+.topbar{
+position:absolute;
+top:0;
+left:0;
+right:0;
+padding:12px;
+background:linear-gradient(rgba(0,0,0,.8),transparent);
+z-index:20;
+}
+
+.back{
+background:#ff4a4a;
+border:none;
+padding:6px 12px;
+border-radius:6px;
+color:white;
+cursor:pointer;
+}
+
+/* loading */
+
+.loading{
+position:absolute;
+inset:0;
+background:rgba(0,0,0,.85);
+display:flex;
+align-items:center;
+justify-content:center;
+flex-direction:column;
+z-index:30;
+text-align:center;
+}
+
+.loader{
+width:60px;
+height:60px;
+border:5px solid #333;
+border-top:5px solid #ff4a4a;
+border-radius:50%;
+animation:spin 1s linear infinite;
+margin-bottom:15px;
+}
+
+@keyframes spin{
+to{transform:rotate(360deg)}
+}
+
+/* center play */
+
+.center{
+position:absolute;
+top:50%;
+left:50%;
+transform:translate(-50%,-50%);
+font-size:70px;
+cursor:pointer;
+z-index:15;
+}
+
+/* controls */
+
+.controls{
+position:absolute;
+bottom:0;
+left:0;
+right:0;
+padding:12px 18px;
+background:linear-gradient(transparent,rgba(0,0,0,.9));
+transition:.3s;
+z-index:20;
+}
+
+.controls.hide{
+opacity:0;
+pointer-events:none;
+}
+
+/* progress */
+
+.progress{
+width:100%;
+height:6px;
+background:#444;
+border-radius:4px;
+cursor:pointer;
+position:relative;
+}
+
+.fill{
+height:100%;
+background:#ff4a4a;
+width:0%;
+border-radius:4px;
+}
+
+.preview{
+position:absolute;
+bottom:14px;
+left:0;
+transform:translateX(-50%);
+background:black;
+padding:4px;
+border-radius:4px;
+font-size:12px;
+display:none;
+}
+
+.row{
+display:flex;
+align-items:center;
+gap:10px;
+margin-top:10px;
+flex-wrap:wrap;
+}
+
+button{
+background:none;
+border:none;
+color:white;
+cursor:pointer;
+font-size:16px;
+}
+
+button:hover{
+color:#ff4a4a;
+}
+
+.spacer{
+flex:1;
+}
+
+.volume{
+width:90px;
+}
+
+.time{
+font-size:12px;
+color:#ccc;
+}
+
+.subinput{
+background:#111;
+border:1px solid #444;
+color:white;
+padding:4px;
+border-radius:4px;
+font-size:12px;
+width:160px;
+}
+
+.substyle{
+background:#111;
+border:1px solid #444;
+color:white;
+padding:3px;
+font-size:12px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="player">
+
+<div class="topbar">
+<button class="back" onclick="history.back()">← Back</button>
+</div>
+
+<video id="video"></video>
+
+<div class="loading" id="loading">
+<div class="loader"></div>
+<p>Please wait while the server prepares the movie...</p>
+</div>
+
+<div class="center" id="center">▶</div>
+
+<div class="controls" id="controls">
+
+<div class="progress" id="progress">
+<div class="fill" id="fill"></div>
+<div class="preview" id="preview">0:00</div>
+</div>
+
+<div class="row">
+
+<button id="play">▶</button>
+<button id="back10">⏪</button>
+<button id="forward10">⏩</button>
+
+<span class="time" id="time">0:00 / 0:00</span>
+
+<div class="spacer"></div>
+
+<input type="range" min="0" max="1" step="0.05" value="1" class="volume" id="volume">
+
+<button id="pip">PiP</button>
+<button id="fullscreen">⛶</button>
+
+</div>
+
+<div class="row">
+
+<input id="subtitleURL" class="subinput" placeholder="subtitle url">
+<button id="loadSub">Load</button>
+
+<input type="file" id="subtitleFile" accept=".vtt,.srt">
+
+<button id="toggleSub">CC</button>
+
+<select id="subSize" class="substyle">
+<option value="18">Small</option>
+<option value="22" selected>Medium</option>
+<option value="28">Large</option>
+</select>
+
+<select id="subColor" class="substyle">
+<option value="white">White</option>
+<option value="yellow">Yellow</option>
+<option value="cyan">Cyan</option>
+</select>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+const video=document.getElementById("video")
+const play=document.getElementById("play")
+const center=document.getElementById("center")
+const progress=document.getElementById("progress")
+const fill=document.getElementById("fill")
+const preview=document.getElementById("preview")
+const time=document.getElementById("time")
+const volume=document.getElementById("volume")
+const pip=document.getElementById("pip")
+const fullscreen=document.getElementById("fullscreen")
+const back10=document.getElementById("back10")
+const forward10=document.getElementById("forward10")
+const controls=document.getElementById("controls")
+const loading=document.getElementById("loading")
+
+/* load video */
+
+const params=new URLSearchParams(location.search)
+let encoded=params.get("v")
+
+if(encoded){
+let url=atob(decodeURIComponent(encoded))
+video.src=url
+}
+
+/* loading */
+
+let started=false
+
+function hideLoading(){
+started=true
+loading.style.display="none"
+}
+
+video.addEventListener("loadeddata",hideLoading)
+video.addEventListener("canplay",hideLoading)
+video.addEventListener("playing",hideLoading)
+
+video.addEventListener("waiting",()=>{
+loading.style.display="flex"
+})
+
+video.addEventListener("seeking",()=>{
+loading.style.display="flex"
+})
+
+video.addEventListener("playing",()=>{
+loading.style.display="none"
+})
+
+setTimeout(()=>{
+if(!started){
+location.reload()
+}
+},30000)
+
+/* play toggle */
+
+function toggle(){
+if(video.paused) video.play()
+else video.pause()
+}
+
+play.onclick=toggle
+center.onclick=toggle
+video.onclick=toggle
+
+video.onplay=()=>{
+play.innerText="⏸"
+center.style.display="none"
+showControls()
+}
+
+video.onpause=()=>{
+play.innerText="▶"
+center.style.display="block"
+controls.classList.remove("hide")
+}
+
+/* format */
+
+function format(t){
+if(!t) return "0:00"
+let m=Math.floor(t/60)
+let s=Math.floor(t%60)
+if(s<10) s="0"+s
+return m+":"+s
+}
+
+/* progress */
+
+video.ontimeupdate=()=>{
+if(video.duration){
+fill.style.width=(video.currentTime/video.duration*100)+"%"
+time.innerText=format(video.currentTime)+" / "+format(video.duration)
+}
+localStorage.setItem(video.src,video.currentTime)
+}
+
+/* resume */
+
+video.onloadedmetadata=()=>{
+let saved=localStorage.getItem(video.src)
+if(saved) video.currentTime=saved
+}
+
+/* seek */
+
+progress.onclick=e=>{
+let rect=progress.getBoundingClientRect()
+let percent=(e.clientX-rect.left)/rect.width
+video.currentTime=percent*video.duration
+}
+
+/* preview */
+
+progress.onmousemove=e=>{
+let rect=progress.getBoundingClientRect()
+let percent=(e.clientX-rect.left)/rect.width
+let t=percent*video.duration
+preview.innerText=format(t)
+preview.style.left=(percent*100)+"%"
+preview.style.display="block"
+}
+
+progress.onmouseleave=()=>preview.style.display="none"
+
+/* skip */
+
+back10.onclick=()=>video.currentTime-=10
+forward10.onclick=()=>video.currentTime+=10
+
+video.ondblclick=e=>{
+if(e.clientX < window.innerWidth/2) video.currentTime-=10
+else video.currentTime+=10
+}
+
+/* volume */
+
+volume.oninput=()=>video.volume=volume.value
+
+/* pip */
+
+pip.onclick=()=>{
+if(document.pictureInPictureElement)
+document.exitPictureInPicture()
+else
+video.requestPictureInPicture()
+}
+
+/* fullscreen */
+
+fullscreen.onclick=()=>{
+let el=document.getElementById("player")
+if(!document.fullscreenElement) el.requestFullscreen()
+else document.exitFullscreen()
+}
+
+/* subtitles */
+
+let track=null
+
+function addSubtitle(src){
+if(track) track.remove()
+track=document.createElement("track")
+track.kind="subtitles"
+track.label="Subtitle"
+track.srclang="en"
+track.src=src
+track.default=true
+video.appendChild(track)
+}
+
+document.getElementById("loadSub").onclick=()=>{
+let url=document.getElementById("subtitleURL").value
+if(url) addSubtitle(url)
+}
+
+document.getElementById("subtitleFile").onchange=e=>{
+let file=e.target.files[0]
+let url=URL.createObjectURL(file)
+addSubtitle(url)
+}
+
+document.getElementById("toggleSub").onclick=()=>{
+let tracks=video.textTracks
+if(!tracks[0]) return
+tracks[0].mode=tracks[0].mode==="showing"?"hidden":"showing"
+}
+
+/* subtitle style */
+
+const subSize=document.getElementById("subSize")
+const subColor=document.getElementById("subColor")
+
+function updateSubtitleStyle(){
+let style=document.createElement("style")
+style.innerHTML="video::cue{font-size:"+subSize.value+"px;color:"+subColor.value+"}"
+document.head.appendChild(style)
+}
+
+subSize.onchange=updateSubtitleStyle
+subColor.onchange=updateSubtitleStyle
+
+/* auto hide */
+
+let hideTimer
+
+function showControls(){
+controls.classList.remove("hide")
+clearTimeout(hideTimer)
+
+if(!video.paused){
+hideTimer=setTimeout(()=>{
+controls.classList.add("hide")
+},3000)
+}
+}
+
+document.addEventListener("mousemove",showControls)
+video.addEventListener("play",showControls)
+
+</script>
+
+</body>
+</html>
